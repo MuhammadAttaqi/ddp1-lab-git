@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Satu baris per mata kuliah.
+model Course {
+  id          Int             @id @default(autoincrement())
+  code        String          @unique // contoh: CSGE601020
+  name        String
+  sks         Int
+  description String          @default("")
+  topics      String          @default("") // dipisah ";"
+  verified    Boolean         @default(true) // false = ditambahkan pengguna, belum dicek
+  createdAt   DateTime        @default(now())
+
+  programs      CourseProgram[]
+  prerequisites Course[]        @relation("CoursePrereq") // matkul yang harus diambil dulu
+  requiredFor   Course[]        @relation("CoursePrereq") // matkul yang membutuhkan matkul ini
+  lecturers     Lecturer[]
+  reviews       Review[]
+}
+
+// Satu matkul bisa wajib di satu prodi dan pilihan di prodi lain, dengan semester berbeda.
+// Setara dengan format "IK:3;KA:1" pada CSV lama.
+model CourseProgram {
+  id       Int     @id @default(autoincrement())
+  courseId Int
+  prodi    String // IK | SI | KA | IK KKI
+  type     String // WAJIB | PILIHAN
+  semester Int? // hanya relevan untuk WAJIB
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, prodi])
+  @@index([prodi, type])
+}
+
+model Lecturer {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique
+  courses Course[]
+  reviews Review[]
+}
+
+model Review {
+  id            Int      @id @default(autoincrement())
+  courseId      Int
+  lecturerId    Int?
+  authorName    String? // null = anonim
+  overall       Int // 1-5, makin tinggi makin bagus
+  difficulty    Int // 1-5, makin tinggi makin sulit
+  workload      Int // 1-5, makin tinggi makin berat
+  teaching      Int? // 1-5, kejelasan mengajar
+  grading       Int? // 1-5, keadilan penilaian
+  semesterTaken String // contoh: "Ganjil 2026/2027"
+  tags          String   @default("") // dipisah ","
+  body          String
+  helpful       Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lecturer Lecturer? @relation(fields: [lecturerId], references: [id], onDelete: SetNull)
+
+  @@index([courseId, createdAt])
+}
