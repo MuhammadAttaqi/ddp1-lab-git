@@ -1,0 +1,231 @@
+{% import "_icons.html" as icons %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Review Matkul{% endblock %}</title>
+  <meta name="description" content="{% block description %}Baca dan tulis review mata kuliah dari mahasiswa: beban tugas, tingkat kesulitan, dan gaya mengajar dosen.{% endblock %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            canvas: "rgb(var(--canvas) / <alpha-value>)",
+            surface: "rgb(var(--surface) / <alpha-value>)",
+            sunken: "rgb(var(--sunken) / <alpha-value>)",
+            ink: "rgb(var(--ink) / <alpha-value>)",
+            muted: "rgb(var(--muted) / <alpha-value>)",
+            line: "rgb(var(--line) / <alpha-value>)",
+            brand: "rgb(var(--brand) / <alpha-value>)",
+            brandink: "rgb(var(--brandink) / <alpha-value>)",
+            link: "rgb(var(--link) / <alpha-value>)",
+            good: "rgb(var(--good) / <alpha-value>)",
+            goodbg: "rgb(var(--goodbg) / <alpha-value>)",
+            mid: "rgb(var(--mid) / <alpha-value>)",
+            midbg: "rgb(var(--midbg) / <alpha-value>)",
+            bad: "rgb(var(--bad) / <alpha-value>)",
+            badbg: "rgb(var(--badbg) / <alpha-value>)",
+          },
+          fontFamily: {
+            sans: ["Instrument Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+            display: ["Bricolage Grotesque", "Instrument Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+          },
+          keyframes: {
+            pop: {
+              from: { opacity: "0", transform: "translateY(8px) scale(0.98)" },
+              to: { opacity: "1", transform: "none" },
+            },
+          },
+          animation: { pop: "pop 160ms ease-out" },
+        },
+      },
+    };
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("theme");
+        var d = t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (d) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="min-h-dvh bg-canvas font-sans text-ink antialiased">
+  <header class="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur">
+    <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <a href="/" class="flex items-center gap-2.5 rounded-lg">
+        <span class="grid h-8 w-8 place-items-center rounded-lg bg-brand text-brandink">
+          {{ icons.graduation_cap("h-5 w-5") }}
+        </span>
+        <span class="font-display text-lg font-bold tracking-tight">Review Matkul</span>
+      </a>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-open-add-course
+          aria-label="Tambah matkul"
+          class="inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-60 max-sm:h-9 max-sm:w-9 max-sm:p-0"
+        >
+          {{ icons.plus("h-4 w-4") }}
+          <span class="max-sm:hidden">Tambah matkul</span>
+        </button>
+        <button
+          type="button"
+          id="theme-toggle"
+          aria-label="Ganti tema terang atau gelap"
+          class="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-sunken"
+        >
+          <span class="dark:hidden">{{ icons.moon("h-4 w-4") }}</span>
+          <span class="hidden dark:block">{{ icons.sun("h-4 w-4") }}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="mt-16 border-t border-line">
+    <p class="mx-auto max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">
+      Review adalah pengalaman pribadi penulisnya, bukan pernyataan resmi kampus atau dosen.
+    </p>
+  </footer>
+
+  <!-- Modal Tambah Matkul -->
+  <dialog
+    id="add-course-modal"
+    aria-labelledby="add-course-title"
+    class="m-auto w-[calc(100%-1rem)] max-w-xl rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 open:animate-pop"
+  >
+    <div class="flex max-h-[92dvh] flex-col">
+      <div class="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
+        <div class="min-w-0">
+          <h2 id="add-course-title" class="font-display text-xl font-bold tracking-tight">Tambah matkul</h2>
+          <p class="mt-1 text-sm text-muted">
+            Matkul yang kamu cari belum ada? Tambahkan di sini. Matkul baru diberi tanda belum diverifikasi.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-close-modal="add-course-modal"
+          aria-label="Tutup"
+          class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-sunken hover:text-ink"
+        >
+          {{ icons.x("h-4 w-4") }}
+        </button>
+      </div>
+      <div class="overflow-y-auto px-5 pb-5">
+        <form id="add-course-form" novalidate class="space-y-4">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="min-w-0">
+              <label for="ac-code" class="text-sm font-medium">Kode matkul</label>
+              <div class="mt-1.5">
+                <input
+                  id="ac-code"
+                  name="code"
+                  class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 disabled:opacity-60"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                />
+              </div>
+              <p id="ac-code-hint" class="mt-1 text-xs text-muted">Contoh: CSGE601020</p>
+              <p id="ac-code-error" role="alert" class="mt-1 hidden text-xs text-bad"></p>
+            </div>
+            <div class="min-w-0">
+              <label for="ac-sks" class="text-sm font-medium">SKS</label>
+              <div class="mt-1.5">
+                <select id="ac-sks" name="sks" class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+                  {% for n in [1, 2, 3, 4, 5, 6] %}
+                  <option value="{{ n }}" {% if n == 3 %}selected{% endif %}>{{ n }} SKS</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <p id="ac-sks-error" role="alert" class="mt-1 hidden text-xs text-bad"></p>
+            </div>
+          </div>
+
+          <div class="min-w-0">
+            <label for="ac-name" class="text-sm font-medium">Nama matkul</label>
+            <div class="mt-1.5">
+              <input
+                id="ac-name"
+                name="name"
+                class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 disabled:opacity-60"
+                autocomplete="off"
+              />
+            </div>
+            <p id="ac-name-error" role="alert" class="mt-1 hidden text-xs text-bad"></p>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="min-w-0">
+              <label for="ac-prodi" class="text-sm font-medium">Program studi</label>
+              <div class="mt-1.5">
+                <select id="ac-prodi" name="prodi" class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+                  {% for p in PRODI %}
+                  <option value="{{ p.value }}">{{ p.value }} ({{ p.label }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <p id="ac-prodi-error" role="alert" class="mt-1 hidden text-xs text-bad"></p>
+            </div>
+            <div class="min-w-0">
+              <label for="ac-type" class="text-sm font-medium">Jenis</label>
+              <div class="mt-1.5">
+                <select id="ac-type" name="type" class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+                  {% for t in COURSE_TYPES %}
+                  <option value="{{ t.value }}">{{ t.label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <p id="ac-type-error" role="alert" class="mt-1 hidden text-xs text-bad"></p>
+            </div>
+          </div>
+
+          <div id="ac-semester-wrap" class="min-w-0">
+            <label for="ac-semester" class="text-sm font-medium">
+              Semester <span class="ml-1 font-normal text-muted">(opsional)</span>
+            </label>
+            <div class="mt-1.5">
+              <select id="ac-semester" name="semester" class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink sm:w-48">
+                <option value="">Tidak tahu</option>
+                {% for s in SEMESTERS %}
+                <option value="{{ s }}">Semester {{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <p id="ac-semester-error" role="alert" class="mt-1 hidden text-xs text-bad"></p>
+          </div>
+
+          <div aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+            <label for="ac-website">Website</label>
+            <input id="ac-website" name="website" tabindex="-1" autocomplete="off" value="" />
+          </div>
+
+          <p id="ac-form-error" role="alert" class="hidden rounded-lg bg-badbg px-3 py-2 text-sm text-bad"></p>
+
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" data-close-modal="add-course-modal" class="inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-60">
+              Batal
+            </button>
+            <button type="submit" id="ac-submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brandink transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60">
+              <span id="ac-spinner" class="hidden">{{ icons.loader_2("h-4 w-4 animate-spin") }}</span>
+              <span id="ac-submit-label">Simpan matkul</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

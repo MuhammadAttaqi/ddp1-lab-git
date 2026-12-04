@@ -1,0 +1,62 @@
+/* Token warna sebagai "R G B" supaya bisa dipakai dengan alpha di Tailwind. */
+:root {
+  --canvas: 244 246 250;
+  --surface: 255 255 255;
+  --sunken: 236 240 246;
+  --ink: 20 27 45;
+  --muted: 92 103 126;
+  --line: 218 224 234;
+  --brand: 255 201 51; /* kuning almamater: bintang, filter aktif, tombol utama */
+  --brandink: 20 27 45;
+  --link: 43 80 216;
+  --good: 14 116 84;
+  --goodbg: 215 243 233;
+  --mid: 138 82 0;
+  --midbg: 255 236 199;
+  --bad: 184 32 62;
+  --badbg: 255 224 230;
+}
+
+.dark {
+  --canvas: 14 19 32;
+  --surface: 22 28 44;
+  --sunken: 31 39 59;
+  --ink: 232 236 245;
+  --muted: 152 163 186;
+  --line: 40 50 76;
+  --brand: 255 201 51;
+  --brandink: 20 27 45;
+  --link: 138 164 255;
+  --good: 94 226 178;
+  --goodbg: 15 56 46;
+  --mid: 255 200 100;
+  --midbg: 72 54 14;
+  --bad: 255 140 158;
+  --badbg: 76 25 38;
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--link));
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(var(--brand) / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

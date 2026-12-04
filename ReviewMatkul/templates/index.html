@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+
+{% block content %}
+<section class="border-b border-line bg-surface">
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <h1 class="max-w-2xl font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+      Baca pengalaman kakak tingkat sebelum mengambil matkul
+    </h1>
+    <p class="mt-3 max-w-xl text-muted">
+      Lihat seberapa berat tugasnya, seberapa sulit ujiannya, dan bagaimana dosennya mengajar, langsung dari
+      mahasiswa yang sudah menjalaninya.
+    </p>
+    <div class="mt-6">
+      <div id="filter-bar" class="space-y-4">
+        <div class="relative">
+          <label for="search" class="sr-only">Cari matkul</label>
+          <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">
+            {{ icons.search("h-5 w-5") }}
+          </span>
+          <input
+            id="search"
+            type="search"
+            value="{{ filters.q or '' }}"
+            placeholder="Cari nama matkul, kode (CSGE601020), atau nama dosen"
+            autocomplete="off"
+            class="w-full rounded-xl border border-line bg-surface py-3 pl-11 pr-11 text-base placeholder:text-muted/70"
+          />
+        </div>
+
+        <div role="group" aria-label="Program studi" class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-filter-prodi=""
+            aria-pressed="{{ 'true' if not filters.prodi else 'false' }}"
+            class="rounded-full border px-3.5 py-1.5 text-sm transition-colors {{ 'border-brand bg-brand font-semibold text-brandink' if not filters.prodi else 'border-line bg-surface hover:bg-sunken' }}"
+          >
+            Semua prodi
+          </button>
+          {% for p in PRODI %}
+          <button
+            type="button"
+            data-filter-prodi="{{ p.value }}"
+            aria-pressed="{{ 'true' if filters.prodi == p.value else 'false' }}"
+            title="{{ p.label }}"
+            class="rounded-full border px-3.5 py-1.5 text-sm transition-colors {{ 'border-brand bg-brand font-semibold text-brandink' if filters.prodi == p.value else 'border-line bg-surface hover:bg-sunken' }}"
+          >
+            {{ p.value }}
+          </button>
+          {% endfor %}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div role="group" aria-label="Jenis matkul" class="flex gap-2">
+            <button
+              type="button"
+              data-filter-type=""
+              aria-pressed="{{ 'true' if not filters.type else 'false' }}"
+              class="rounded-full border px-3.5 py-1.5 text-sm transition-colors {{ 'border-brand bg-brand font-semibold text-brandink' if not filters.type else 'border-line bg-surface hover:bg-sunken' }}"
+            >
+              Semua jenis
+            </button>
+            {% for t in COURSE_TYPES %}
+            <button
+              type="button"
+              data-filter-type="{{ t.value }}"
+              aria-pressed="{{ 'true' if filters.type == t.value else 'false' }}"
+              class="rounded-full border px-3.5 py-1.5 text-sm transition-colors {{ 'border-brand bg-brand font-semibold text-brandink' if filters.type == t.value else 'border-line bg-surface hover:bg-sunken' }}"
+            >
+              {{ t.label }}
+            </button>
+            {% endfor %}
+          </div>
+
+          <label class="flex items-center gap-2 text-sm text-muted">
+            Semester
+            <select id="filter-semester" class="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+              <option value="">Semua</option>
+              {% for s in SEMESTERS %}
+              <option value="{{ s }}" {% if filters.semester == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label class="flex items-center gap-2 text-sm text-muted">
+            Urutkan
+            <select id="filter-sort" class="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+              {% for s in SORTS %}
+              <option value="{{ s.value }}" {% if filters.sort == s.value %}selected{% endif %}>{{ s.label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          {% if has_active %}
+          <button
+            type="button"
+            data-clear-filters
+            class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-muted transition-colors hover:text-ink"
+          >
+            {{ icons.x("h-4 w-4") }}
+            Hapus filter
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
+  {% if courses|length == 0 %}
+  <div class="mx-auto max-w-md rounded-2xl border border-dashed border-line px-6 py-12 text-center">
+    <span class="mx-auto block w-fit text-muted">{{ icons.search_x("h-10 w-10") }}</span>
+    <h2 class="mt-4 font-display text-xl font-bold">Tidak ada matkul yang cocok</h2>
+    <p class="mt-2 text-sm text-muted">
+      Coba kata kunci lain atau longgarkan filter. Kalau matkulnya memang belum terdaftar, kamu bisa menambahkannya sendiri.
+    </p>
+    <div class="mt-5 flex flex-wrap justify-center gap-2">
+      {% if has_active %}
+      <button
+        type="button"
+        data-clear-filters
+        class="inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Hapus filter
+      </button>
+      {% endif %}
+      <button
+        type="button"
+        data-open-add-course
+        data-prefill-name="{{ filters.q or '' }}"
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brandink transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {{ icons.plus("h-4 w-4") }}
+        <span>Tambah matkul ini</span>
+      </button>
+    </div>
+  </div>
+  {% else %}
+  <section aria-live="polite">
+    <p class="mb-4 text-sm text-muted">{{ courses|length }} matkul ditemukan</p>
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {% for course in courses %}
+      {% set summary = course.summary %}
+      {% set shown = course.programs[:3] %}
+      {% set hidden = course.programs|length - shown|length %}
+      <li>
+        <a
+          href="/courses/{{ course.id }}"
+          class="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-ink/40"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <span class="text-xs font-medium tabular-nums text-muted">{{ course.code }}</span>
+            <span class="shrink-0 rounded-md bg-sunken px-2 py-0.5 text-xs font-semibold">{{ course.sks }} SKS</span>
+          </div>
+
+          <h3 class="mt-2 line-clamp-2 font-display text-lg font-bold leading-snug tracking-tight">{{ course.name }}</h3>
+
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {% for p in shown %}
+            <span class="rounded-md border border-line px-2 py-0.5 text-xs text-muted">
+              <span class="font-semibold text-ink">{{ p.prodi }}</span> {{ program_label(p) }}
+            </span>
+            {% endfor %}
+            {% if hidden > 0 %}
+            <span class="rounded-md border border-line px-2 py-0.5 text-xs text-muted">+{{ hidden }}</span>
+            {% endif %}
+            {% if not course.verified %}
+            <span class="rounded-md bg-midbg px-2 py-0.5 text-xs font-medium text-mid">Belum diverifikasi</span>
+            {% endif %}
+          </div>
+
+          <div class="mt-auto flex items-end justify-between gap-3 pt-5">
+            {% if summary.overall is not none %}
+            <div class="flex items-center gap-1.5">
+              {{ icons.star("h-5 w-5 fill-brand stroke-[#C99700]") }}
+              <span class="font-display text-xl font-bold tabular-nums">{{ "%.1f"|format(summary.overall) }}</span>
+              <span class="text-xs text-muted">dari {{ summary.count }} review</span>
+            </div>
+            {% else %}
+            <span class="text-sm text-muted">Belum ada review</span>
+            {% endif %}
+
+            {% set lvl = load_level(summary.load) %}
+            {% if lvl is none or summary.load is none %}
+            <span class="inline-flex items-center rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-muted">
+              Belum dinilai
+            </span>
+            {% else %}
+            {% set filled = [1, summary.load|round|int]|max %}
+            {% set cfg = {
+              "santai": {"label": "Santai", "badge": "bg-goodbg text-good", "seg": "bg-good"},
+              "sedang": {"label": "Sedang", "badge": "bg-midbg text-mid", "seg": "bg-mid"},
+              "berat": {"label": "Berat", "badge": "bg-badbg text-bad", "seg": "bg-bad"}
+            }[lvl] %}
+            <span
+              title="Rata-rata kesulitan dan beban tugas: {{ '%.1f'|format(summary.load) }} dari 5"
+              class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold {{ cfg.badge }}"
+            >
+              <span class="flex items-end gap-0.5" aria-hidden="true">
+                {% for n in [1, 2, 3, 4, 5] %}
+                <span class="w-1 rounded-sm {{ cfg.seg if n <= filled else 'bg-current opacity-20' }}" style="height: {{ 6 + n * 2 }}px"></span>
+                {% endfor %}
+              </span>
+              {{ cfg.label }}
+            </span>
+            {% endif %}
+          </div>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
