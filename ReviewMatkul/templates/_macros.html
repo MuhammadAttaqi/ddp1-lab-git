@@ -1,0 +1,35 @@
+{% import "_icons.html" as icons %}
+
+{# Lencana beban rata-rata (Santai/Sedang/Berat). Tampilan sama dengan kartu matkul di beranda. #}
+{% macro workload_badge(load) %}
+  {% set lvl = load_level(load) %}
+  {% if lvl is none or load is none %}
+  <span class="inline-flex items-center rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-muted">Belum dinilai</span>
+  {% else %}
+  {% set filled = [1, load|round|int]|max %}
+  {% set cfg = {
+    "santai": {"label": "Santai", "badge": "bg-goodbg text-good", "seg": "bg-good"},
+    "sedang": {"label": "Sedang", "badge": "bg-midbg text-mid", "seg": "bg-mid"},
+    "berat": {"label": "Berat", "badge": "bg-badbg text-bad", "seg": "bg-bad"}
+  }[lvl] %}
+  <span title="Rata-rata kesulitan dan beban tugas: {{ '%.1f'|format(load) }} dari 5" class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold {{ cfg.badge }}">
+    <span class="flex items-end gap-0.5" aria-hidden="true">
+      {% for n in [1, 2, 3, 4, 5] %}
+      <span class="w-1 rounded-sm {{ cfg.seg if n <= filled else 'bg-current opacity-20' }}" style="height: {{ 6 + n * 2 }}px"></span>
+      {% endfor %}
+    </span>
+    {{ cfg.label }}
+  </span>
+  {% endif %}
+{% endmacro %}
+
+{# Satu bar kemajuan berlabel, dipakai untuk kecenderungan prodi. #}
+{% macro lean_row(row, highlight) %}
+  <div class="grid grid-cols-[1fr_2.75rem] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[11rem_1fr_2.75rem]">
+    <span class="col-span-2 sm:col-span-1"><span class="font-semibold">{{ row.prodi }}</span> {{ row.name }}</span>
+    <div class="h-2.5 overflow-hidden rounded-full bg-sunken sm:col-start-2" role="img" aria-label="{{ row.name }}: {{ row.pct }} persen">
+      <div class="h-full rounded-full {{ 'bg-brand' if highlight else 'bg-muted/50' }}" style="width: {{ row.pct }}%"></div>
+    </div>
+    <span class="text-right tabular-nums text-muted">{{ row.pct }}%</span>
+  </div>
+{% endmacro %}

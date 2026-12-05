@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Kuis rekomendasi prodi | Review Matkul{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl space-y-6 px-4 py-10 sm:px-6">
+  <h1 class="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Prodi mana yang paling pas buat kamu?</h1>
+  <p class="text-muted">
+    Jawab beberapa pernyataan soal minatmu. Pertanyaan berikutnya dipilih yang paling membedakan prodi yang masih bersaing,
+    jadi biasanya cukup 6 sampai 9 pertanyaan. Di akhir kamu dapat prodi yang paling cocok dan beberapa matkul pilihan untuk dicoba.
+  </p>
+
+  <div class="space-y-4 rounded-2xl border border-line bg-surface p-5">
+    <ul class="list-disc space-y-2.5 pl-5 text-sm">
+      <li><strong>Kamu jawab jujur.</strong> Pilih dari "Nggak banget" sampai "Banget". Boleh dilewati kalau ragu.</li>
+      <li><strong>Tebakan diperbarui tiap jawaban.</strong> Kamu bisa lihat kecenderungannya berubah.</li>
+      <li><strong>Matkul pilihan dicocokkan ke minatmu</strong>, lalu dilihat bebannya dari review mahasiswa.</li>
+    </ul>
+    <div class="flex flex-wrap items-center gap-2">
+      <form method="post" action="/rekomendasi/mulai">
+        <button type="submit" class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brandink transition-[filter] hover:brightness-95">
+          {% if in_progress or has_result %}Mulai dari awal{% else %}Mulai kuis{% endif %}
+        </button>
+      </form>
+      {% if in_progress %}<a href="/rekomendasi/tanya" class="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold transition-colors hover:bg-sunken">Lanjutkan</a>{% endif %}
+      {% if has_result %}<a href="/rekomendasi/hasil" class="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold transition-colors hover:bg-sunken">Lihat hasil terakhir</a>{% endif %}
+    </div>
+  </div>
+
+  <p class="text-sm text-muted">
+    Ini panduan kasar, bukan penentu. Profil tiap prodi adalah perkiraan berdasarkan deskripsi publik, jadi cek kurikulum resmi dan tanya kakak tingkat sebelum memutuskan.
+  </p>
+</div>
+{% endblock %}

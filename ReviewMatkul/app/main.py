@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .constants import (
@@ -20,6 +22,7 @@ from .constants import (
     program_label,
     semester_taken_options,
 )
+from .extra_routes import build_router
 from .filters import has_active_filters, parse_filters
 from .queries import (
     create_course,
@@ -30,8 +33,9 @@ from .queries import (
     list_courses,
     toggle_helpful,
 )
+from .planner import get_plan_ids
 from .rate_limit import client_key, rate_limit
-from .stats import load_level, summarize
+from .stats import lecturer_breakdown, load_level, summarize, top_tags
 from .validation import validate_course_payload, validate_review_payload
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -86,6 +90,15 @@ def rating_color(tone: str, v: float) -> str:
 
 
 app = FastAPI(title="Review Matkul")
+
+# Session (cookie bertanda tangan) menyimpan rencana semester dan jawaban kuis. SameSite=Lax mencegah situs lain
+# memicu POST atas nama pengguna. Ganti SESSION_SECRET saat deploy.
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.environ.get("SESSION_SECRET", "dev-only-ganti-saat-deploy"),
+    max_age=60 * 60 * 24 * 90,
+    same_site="lax",
+)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -100,6 +113,7 @@ templates.env.globals["COURSE_TYPES"] = COURSE_TYPES
 templates.env.globals["SORTS"] = SORTS
 templates.env.globals["SEMESTERS"] = SEMESTERS
 templates.env.globals["TAGS"] = TAGS
+app.include_router(build_router(templates))
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -146,11 +160,6 @@ async def course_detail_page(request: Request, course_id: int):
     summary = summarize(course["reviews"])
     topics = split_list(course["topics"], ";")
 
-    tag_counts: dict[str, int] = {}
-    for r in course["reviews"]:
-        for t in split_list(r["tags"], ","):
-            tag_counts[t] = tag_counts.get(t, 0) + 1
-    top_tags = sorted(tag_counts.items(), key=lambda x: (-x[1], x[0]))[:6]
 
     breakdown_rows = [
         {"label": "Tingkat kesulitan", "hint": "Makin tinggi makin sulit", "value": summary.difficulty, "tone": "load"},
@@ -166,7 +175,9 @@ async def course_detail_page(request: Request, course_id: int):
             "course": course,
             "summary": summary,
             "topics": topics,
-            "top_tags": top_tags,
+            "top_tags": top_tags(course["reviews"]),
+            "lecturer_rows": lecturer_breakdown(course["reviews"]),
+            "in_plan": course_id in get_plan_ids(request.session),
             "order": order,
             "breakdown_rows": breakdown_rows,
             "semesters_taken": semester_taken_options(),

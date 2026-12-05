@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% import "_icons.html" as icons %}
+{% import "_macros.html" as m %}
+
+{% block title %}Rencana semester | Review Matkul{% endblock %}
+
+{% block content %}
+<section class="border-b border-line bg-surface">
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <h1 class="max-w-2xl font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Rencana semester</h1>
+    <p class="mt-3 max-w-xl text-muted">
+      Pilih matkul yang mau kamu ambil. Kami hitung total SKS, beban gabungan dari review mahasiswa, dan memeriksa prasyarat yang bentrok.
+    </p>
+  </div>
+</section>
+
+<div class="mx-auto grid max-w-6xl gap-8 px-4 pt-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+  <section aria-labelledby="plan-h">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="plan-h" class="font-display text-2xl font-bold tracking-tight">Pilihanmu ({{ items|length }})</h2>
+      {% if items %}
+      <form method="post" action="/rencana/kosongkan">
+        <button type="submit" class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-sunken">Kosongkan</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if items %}
+    <div class="mt-4 rounded-2xl border border-line bg-surface p-5">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="font-display text-5xl font-extrabold leading-none tabular-nums">{{ summary.total_sks }}</p>
+          <p class="mt-1 text-sm text-muted">SKS dari batas umum {{ max_sks }}</p>
+        </div>
+        <div class="space-y-1">
+          <p class="text-sm text-muted">Beban gabungan (dibobot SKS)</p>
+          <div class="flex items-center gap-2">
+            {{ m.workload_badge(summary.load) }}
+            {% if summary.load is not none %}<span class="text-sm text-muted">{{ "%.1f"|format(summary.load) }} dari 5</span>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% set pct = [100, (summary.total_sks / max_sks * 100)|round|int]|min %}
+      <div class="mt-4 h-2 overflow-hidden rounded-full bg-sunken" role="img" aria-label="{{ summary.total_sks }} dari {{ max_sks }} SKS">
+        <div class="h-full rounded-full {{ 'bg-bad' if summary.total_sks > max_sks else 'bg-brand' }}" style="width: {{ pct }}%"></div>
+      </div>
+    </div>
+
+    {% if summary.errors %}
+    <ul role="alert" class="mt-3 list-disc space-y-1 rounded-xl bg-badbg px-4 py-3 pl-8 text-sm font-medium text-bad">
+      {% for e in summary.errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if summary.warnings %}
+    <ul class="mt-3 list-disc space-y-1 rounded-xl bg-midbg px-4 py-3 pl-8 text-sm font-medium text-mid">
+      {% for w in summary.warnings %}<li>{{ w }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if summary.notes %}
+    <ul class="mt-3 list-disc space-y-1 rounded-xl bg-sunken px-4 py-3 pl-8 text-sm text-muted">
+      {% for n in summary.notes %}<li>{{ n }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <ul class="mt-4 space-y-2.5">
+      {% for i in items %}
+      <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
+        <div class="min-w-0">
+          <p class="text-xs font-medium tabular-nums text-muted">{{ i.code }} &middot; {{ i.sks }} SKS</p>
+          <a href="/courses/{{ i.id }}" class="font-semibold text-link hover:underline">{{ i.name }}</a>
+        </div>
+        <div class="flex items-center gap-2">
+          {{ m.workload_badge(i.load) }}
+          <form method="post" action="/rencana/toggle/{{ i.id }}">
+            <button type="submit" aria-label="Hapus {{ i.name }} dari rencana" class="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-sunken">Hapus</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="mt-4 rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-muted">
+      Belum ada matkul di rencanamu. Tambahkan dari daftar di samping, atau isi otomatis dengan matkul wajib semester tertentu.
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="space-y-4" aria-label="Tambah matkul">
+    <form method="post" action="/rencana/isi" class="space-y-3 rounded-2xl border border-line bg-surface p-5">
+      <h2 class="text-sm font-semibold">Isi otomatis matkul wajib</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="text-sm text-muted">Prodi
+          <select name="prodi" class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+            {% for p in PRODI %}<option value="{{ p.value }}">{{ p.value }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="text-sm text-muted">Semester
+          <select name="semester" class="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+            {% for s in semesters %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <button type="submit" class="w-full rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold transition-colors hover:bg-sunken">Isi rencana</button>
+    </form>
+
+    <div class="rounded-2xl border border-line bg-surface p-5">
+      <h2 class="text-sm font-semibold">Tambah satu per satu</h2>
+      <form method="get" action="/rencana" class="mt-3">
+        <label for="plan-q" class="sr-only">Cari matkul</label>
+        <input id="plan-q" type="search" name="q" value="{{ q }}" placeholder="Cari nama atau kode" class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm placeholder:text-muted/70" />
+      </form>
+      <ul class="mt-2 max-h-96 divide-y divide-line overflow-y-auto">
+        {% for c in candidates %}
+        <li class="flex items-center justify-between gap-3 py-2.5 text-sm">
+          <span class="min-w-0"><span class="block text-xs tabular-nums text-muted">{{ c.code }}</span>{{ c.name }} <span class="text-muted">{{ c.sks }} SKS</span></span>
+          <form method="post" action="/rencana/toggle/{{ c.id }}">
+            <input type="hidden" name="next" value="/rencana{% if q %}?q={{ q|urlencode }}{% endif %}" />
+            <button type="submit" aria-label="Tambah {{ c.name }}" class="shrink-0 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-sunken">Tambah</button>
+          </form>
+        </li>
+        {% else %}
+        <li class="py-3 text-sm text-muted">Tidak ada matkul lain yang cocok.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

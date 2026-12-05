@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = BASE_DIR / "data" / "dev.db"
+DB_PATH = Path(os.environ.get("REVIEW_MATKUL_DB", BASE_DIR / "data" / "dev.db"))
 
 
 def get_connection() -> sqlite3.Connection:

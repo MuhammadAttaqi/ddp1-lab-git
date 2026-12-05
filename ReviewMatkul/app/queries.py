@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from .db import get_connection
 from .filters import Filters
-from .stats import summarize
+from .stats import summarize, weighted_rating
 
 
 def list_courses(f: Filters) -> list[dict[str, Any]]:
@@ -104,10 +104,15 @@ def list_courses(f: Filters) -> list[dict[str, Any]]:
                 )
             )
         else:
+            # Peringkat tertimbang: satu review bintang 5 tidak boleh mengalahkan puluhan review bagus.
+            mean_row = conn.execute("SELECT AVG(overall) AS m FROM Review").fetchone()
+            prior = float(mean_row["m"]) if mean_row and mean_row["m"] is not None else 3.0
+            for x in items:
+                x["score"] = weighted_rating(x["summary"].overall, x["summary"].count, prior)
             items.sort(
                 key=lambda x: (
-                    x["summary"].overall is None,
-                    -(x["summary"].overall if x["summary"].overall is not None else 0.0),
+                    x["score"] is None,
+                    -(x["score"] if x["score"] is not None else 0.0),
                     -x["summary"].count,
                     x["name"].lower(),
                 )
@@ -326,5 +331,116 @@ def toggle_helpful(review_id: int, action: str) -> Optional[int]:
         conn.commit()
         updated = conn.execute("SELECT helpful FROM Review WHERE id = ?", (review_id,)).fetchone()
         return int(updated["helpful"]) if updated else 0
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- rencana semester dan kuis
+
+def get_plan_items(ids: list[int]):
+    """Matkul di rencana semester lengkap dengan beban rata-rata dari review dan prasyaratnya, urut sesuai `ids`."""
+    from .planner import PlanItem, Prereq
+    from .stats import summarize as _summarize
+
+    if not ids:
+        return []
+    conn = get_connection()
+    try:
+        ph = ",".join("?" for _ in ids)
+        rows = {r["id"]: dict(r) for r in conn.execute(f"SELECT id, code, name, sks FROM Course WHERE id IN ({ph})", ids)}
+        loads: dict[int, Optional[float]] = {}
+        revs: dict[int, list[dict]] = {cid: [] for cid in rows}
+        for r in conn.execute(f"SELECT courseId, difficulty, workload, overall, teaching, grading FROM Review WHERE courseId IN ({ph})", ids):
+            revs[r["courseId"]].append(dict(r))
+        for cid, rs in revs.items():
+            loads[cid] = _summarize(rs).load
+        prereqs: dict[int, list] = {cid: [] for cid in rows}
+        for r in conn.execute(
+            f"""SELECT cp.A AS cid, c.id, c.code, c.name FROM _CoursePrereq cp
+                JOIN Course c ON c.id = cp.B WHERE cp.A IN ({ph}) ORDER BY c.name""",
+            ids,
+        ):
+            prereqs[r["cid"]].append(Prereq(r["id"], r["code"], r["name"]))
+        return [
+            PlanItem(
+                id=cid, code=rows[cid]["code"], name=rows[cid]["name"], sks=rows[cid]["sks"],
+                load=loads[cid], prereqs=tuple(prereqs[cid]),
+            )
+            for cid in ids
+            if cid in rows
+        ]
+    finally:
+        conn.close()
+
+
+def search_plan_candidates(q: str, exclude: list[int], limit: int = 30) -> list[dict[str, Any]]:
+    conn = get_connection()
+    try:
+        sql = "SELECT id, code, name, sks FROM Course"
+        where, params = [], []
+        if exclude:
+            where.append(f"id NOT IN ({','.join('?' for _ in exclude)})")
+            params.extend(exclude)
+        if q:
+            where.append("(name LIKE ? COLLATE NOCASE OR code LIKE ? COLLATE NOCASE)")
+            params.extend([f"%{q}%", f"%{q}%"])
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        sql += " ORDER BY name COLLATE NOCASE LIMIT ?"
+        params.append(limit)
+        return [dict(r) for r in conn.execute(sql, params)]
+    finally:
+        conn.close()
+
+
+def mandatory_course_ids(prodi: str, semester: int) -> list[int]:
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """SELECT c.id FROM Course c JOIN CourseProgram cp ON cp.courseId = c.id
+               WHERE cp.prodi = ? AND cp.type = 'WAJIB' AND cp.semester = ?
+               ORDER BY c.name COLLATE NOCASE""",
+            (prodi, semester),
+        )
+        return [int(r["id"]) for r in rows]
+    finally:
+        conn.close()
+
+
+def course_exists(course_id: int) -> bool:
+    conn = get_connection()
+    try:
+        return conn.execute("SELECT 1 FROM Course WHERE id = ?", (course_id,)).fetchone() is not None
+    finally:
+        conn.close()
+
+
+def list_elective_candidates() -> list[dict[str, Any]]:
+    """Semua matkul yang pilihan di setidaknya satu prodi, dengan program dan ringkasan review-nya."""
+    conn = get_connection()
+    try:
+        courses = [
+            dict(r)
+            for r in conn.execute(
+                """SELECT id, code, name, sks, description, topics FROM Course c
+                   WHERE EXISTS (SELECT 1 FROM CourseProgram cp WHERE cp.courseId = c.id AND cp.type = 'PILIHAN')"""
+            )
+        ]
+        if not courses:
+            return []
+        ids = [c["id"] for c in courses]
+        ph = ",".join("?" for _ in ids)
+        progs: dict[int, list[dict]] = {i: [] for i in ids}
+        for r in conn.execute(f"SELECT courseId, prodi, type, semester FROM CourseProgram WHERE courseId IN ({ph})", ids):
+            progs[r["courseId"]].append({"prodi": r["prodi"], "type": r["type"], "semester": r["semester"]})
+        revs: dict[int, list[dict]] = {i: [] for i in ids}
+        for r in conn.execute(
+            f"SELECT courseId, overall, difficulty, workload, teaching, grading FROM Review WHERE courseId IN ({ph})", ids
+        ):
+            revs[r["courseId"]].append(dict(r))
+        for c in courses:
+            c["programs"] = progs[c["id"]]
+            c["summary"] = summarize(revs[c["id"]])
+        return courses
     finally:
         conn.close()

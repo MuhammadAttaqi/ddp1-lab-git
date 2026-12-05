@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Pertanyaan {{ number }} | Kuis prodi{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl space-y-4 px-4 py-8 sm:px-6">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="text-sm text-muted">Pertanyaan {{ number }}{% if not is_last %}, maksimal {{ total }}{% else %}, yang terakhir{% endif %}</p>
+    <form method="post" action="/rekomendasi/mulai">
+      <button type="submit" class="text-sm text-muted underline underline-offset-2 hover:text-ink">Mulai ulang</button>
+    </form>
+  </div>
+  <div class="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress }}" aria-label="Kemajuan kuis">
+    <div class="h-full rounded-full bg-brand" style="width: {{ progress }}%"></div>
+  </div>
+
+  <form method="post" action="/rekomendasi/tanya" class="space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <input type="hidden" name="qid" value="{{ question.id }}" />
+    <h1 id="q-text" class="max-w-xl font-display text-2xl font-bold leading-snug tracking-tight">{{ question.text }}</h1>
+    {% if is_last %}<p class="text-xs text-muted">Pertanyaan ini tidak memengaruhi tebakan prodi, hanya urutan matkul pilihan.</p>{% endif %}
+    <div role="group" aria-labelledby="q-text" class="grid gap-2 sm:grid-cols-5">
+      {% for value, label in labels %}
+      <button type="submit" name="answer" value="{{ value }}" class="min-h-12 rounded-xl border border-line bg-surface px-2 py-2 text-sm font-semibold transition-colors hover:border-brand hover:bg-brand hover:text-brandink">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <div class="flex items-center justify-between">
+      {% if can_go_back %}
+      <button type="submit" formaction="/rekomendasi/kembali" class="text-sm text-muted underline underline-offset-2 hover:text-ink">Kembali</button>
+      {% else %}<span></span>{% endif %}
+      <button type="submit" name="answer" value="skip" class="text-sm text-muted underline underline-offset-2 hover:text-ink">Lewati</button>
+    </div>
+  </form>
+
+  <section class="space-y-3 rounded-2xl border border-line bg-surface p-5" aria-label="Tebakan sementara">
+    <h2 class="text-sm font-semibold">Tebakan sementara</h2>
+    {% if leaning %}
+      {% for row in leaning %}{{ m.lean_row(row, loop.first) }}{% endfor %}
+    {% else %}
+      <p class="text-sm text-muted">Jawab dua pertanyaan dulu, nanti tebakannya muncul di sini.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

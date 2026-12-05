@@ -68,6 +68,20 @@
         <span class="font-display text-lg font-bold tracking-tight">Review Matkul</span>
       </a>
       <div class="flex items-center gap-2">
+        <a
+          href="/rekomendasi"
+          class="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sunken max-sm:hidden"
+        >
+          Kuis prodi
+        </a>
+        {% set plan_count = request.session.get("plan", [])|length %}
+        <a
+          href="/rencana"
+          class="inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-sunken max-sm:px-3"
+        >
+          Rencana
+          {% if plan_count %}<span class="grid min-w-5 place-items-center rounded-full bg-brand px-1.5 text-xs font-bold text-brandink">{{ plan_count }}</span>{% endif %}
+        </a>
         <button
           type="button"
           data-open-add-course
